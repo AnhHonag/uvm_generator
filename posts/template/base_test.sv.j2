@@ -1,0 +1,60 @@
+class base_test extends uvm_test;
+
+    `uvm_component_utils(base_test)
+
+    //----------------------------------------------------------------------
+    // Components
+    //----------------------------------------------------------------------
+    {{module_name}}_env env;
+
+    //----------------------------------------------------------------------
+    // Sequences (one per agent)
+    //----------------------------------------------------------------------
+    {% for agent in agents %}
+    {{agent}}_base_seq {{agent}}_seq;
+    {% endfor %}
+
+    //----------------------------------------------------------------------
+    // Constructor
+    //----------------------------------------------------------------------
+    function new(string name = "base_test", uvm_component parent);
+        super.new(name, parent);
+    endfunction
+
+    //----------------------------------------------------------------------
+    // Build Phase
+    //----------------------------------------------------------------------
+    function void build_phase(uvm_phase phase);
+        super.build_phase(phase);
+
+        env = {{module_name}}_env::type_id::create("env", this);
+    endfunction
+
+    //----------------------------------------------------------------------
+    // Run Phase
+    //----------------------------------------------------------------------
+    task run_phase(uvm_phase phase);
+        super.run_phase(phase);
+
+        phase.raise_objection(this);
+
+        //------------------------------------------------------------------
+        // Create sequences
+        //------------------------------------------------------------------
+        {% for agent in agents %}
+        {{agent}}_seq = {{agent}}_base_seq::type_id::create("{{agent}}_seq");
+        {% endfor %}
+
+        //------------------------------------------------------------------
+        // Start sequences (parallel)
+        //------------------------------------------------------------------
+        fork
+            {% for agent in agents %}
+            {{agent}}_seq.start(env.{{agent}}_agt.sqr);
+            {% endfor %}
+        join
+
+        phase.drop_objection(this);
+    endtask
+
+endclass

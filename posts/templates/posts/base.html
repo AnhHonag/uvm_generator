@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <title>UVM Gen — Generate UVM Testbenches in Seconds</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #080b14;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 48px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      position: sticky;
+      top: 0;
+      background: #080b14;
+      z-index: 100;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      text-decoration: none;
+    }
+    .nav-logo {
+      width: 30px;
+      height: 30px;
+      background: #5c6bc0;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .nav-right { display: flex; align-items: center; gap: 28px; }
+    .nav-link { font-size: 14px; color: #94a3b8; text-decoration: none; }
+    .nav-link:hover { color: #fff; }
+    .btn-nav {
+      background: #5c6bc0;
+      color: #fff;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-nav:hover { background: #4a5ab0; }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 80px 20px 72px;
+      background: #0d1120;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(92,107,192,0.12);
+      border: 1px solid rgba(92,107,192,0.35);
+      color: #818cf8;
+      font-size: 13px;
+      padding: 6px 18px;
+      border-radius: 20px;
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #fff;
+      margin-bottom: 22px;
+      letter-spacing: -1px;
+    }
+    .hero h1 .highlight { color: #818cf8; }
+    .hero p {
+      font-size: 16px;
+      color: #94a3b8;
+      max-width: 520px;
+      margin: 0 auto 40px;
+      line-height: 1.75;
+    }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: #5c6bc0;
+      color: #fff;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #4a5ab0; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 13px 28px;
+      border-radius: 9px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.09); }
+
+    /* DIVIDER */
+    .divider { height: 1px; background: rgba(255,255,255,0.07); }
+
+    /* STATS */
+    .stats { padding: 56px 48px; text-align: center; background: #0c1020; }
+    .section-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 36px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      max-width: 680px;
+      margin: 0 auto 40px;
+    }
+    .stat-number { font-size: 40px; font-weight: 800; color: #fff; line-height: 1; }
+    .stat-number.blue  { color: #60a5fa; }
+    .stat-number.green { color: #4ade80; }
+    .stat-number.yellow{ color: #fbbf24; }
+    .stat-label { font-size: 13px; color: #64748b; margin-top: 6px; }
+
+    /* PROTO BAR */
+    .proto-bar-section { max-width: 640px; margin: 0 auto; }
+    .proto-bar-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+    .proto-bar {
+      display: flex;
+      height: 22px;
+      border-radius: 5px;
+      overflow: hidden;
+      gap: 2px;
+    }
+    .pb { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: rgba(0,0,0,0.55); overflow: hidden; white-space: nowrap; }
+    .pb-apb    { flex: 72; background: #4ade80; }
+    .pb-axi    { flex: 46; background: #60a5fa; }
+    .pb-custom { flex: 40; background: #818cf8; }
+    .pb-ahb    { flex: 23; background: #a78bfa; }
+    .pb-i2c    { flex: 16; background: #38bdf8; }
+    .pb-spi    { flex: 14; background: #fbbf24; }
+    .pb-uart   { flex: 13; background: #f87171; }
+    .proto-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #94a3b8; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+    /* PROTOCOLS */
+    .protocols { padding: 56px 48px; text-align: center; background: #080b14; }
+    .proto-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 8px;
+    }
+    .proto-item { text-align: center; }
+    .proto-name { font-size: 20px; font-weight: 700; color: #fff; }
+    .proto-name.custom { color: #818cf8; }
+    .proto-sub { font-size: 12px; color: #475569; margin-top: 3px; }
+
+    /* FEATURES */
+    .features { padding: 56px 48px; text-align: center; background: #0c1020; }
+    .features h2 { font-size: 36px; font-weight: 800; color: #fff; margin-bottom: 14px; letter-spacing: -0.5px; }
+    .features > p {
+      font-size: 15px;
+      color: #64748b;
+      max-width: 460px;
+      margin: 0 auto 48px;
+      line-height: 1.7;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .feature-card {
+      background: #111827;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 24px 20px;
+      text-align: left;
+    }
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      background: rgba(92,107,192,0.15);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    .feature-card h3 { font-size: 15px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+    .feature-card p { font-size: 13px; color: #64748b; line-height: 1.6; }
+
+    /* CTA */
+    .cta { padding: 72px 48px; text-align: center; background: #080b14; }
+    .cta h2 { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 14px; }
+    .cta p { font-size: 15px; color: #64748b; margin-bottom: 32px; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #475569;
+    }
+
+
+    /* ===== SHARED NAVBAR ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      height: 56px;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(42,42,53,0.8);
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      gap: 1.5rem;
+    }
+    .navbar-brand {
+      display: flex; align-items: center; gap: 0.625rem;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .navbar-logo {
+      width: 28px; height: 28px; background: #5c6bc0;
+      border-radius: 7px; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .navbar-brand-text {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 1rem; font-weight: 800;
+      color: #fff; letter-spacing: -0.01em;
+    }
+    .navbar-brand-text em { color: #818cf8; font-style: normal; }
+    .navbar-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+    .navbar-nav { display: flex; align-items: center; gap: 0.25rem; }
+    .navbar-link {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.375rem 0.75rem; border-radius: 0.5rem;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.875rem; font-weight: 600;
+      color: #94a3b8; text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .navbar-link:hover { color: #fff; background: rgba(255,255,255,0.07); }
+    .navbar-link.active { color: #818cf8; background: rgba(129,140,248,0.12); }
+    .navbar-spacer { flex: 1; }
+    .navbar-badge {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9999px; font-size: 0.7rem; color: #64748b;
+    }
+    .navbar-badge .ndot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      .hero h1 { font-size: 32px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .features-grid { grid-template-columns: 1fr; }
+      .stats, .protocols, .features, .cta { padding: 40px 20px; }
+      footer { flex-direction: column; gap: 8px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+  <a class="navbar-brand" href="/">
+    <div class="navbar-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    </div>
+    <span class="navbar-brand-text">FIMA<em>·UVM</em></span>
+  </a>
+  <div class="navbar-divider"></div>
+  <nav class="navbar-nav">
+    <a class="navbar-link active" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </a>
+    <a class="navbar-link" href="/uvmgenerator/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Generator
+    </a>
+    <a class="navbar-link" href="/ral/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      RAL Generator
+    </a>
+  </nav>
+  <div class="navbar-spacer"></div>
+  <div class="navbar-badge"><div class="ndot"></div>v1.0.0</div>
+</nav>
+
+  <section class="hero">
+    <div class="hero-badge">Free &amp; Open Source for Verification Engineers</div>
+    <h1>Generate <span class="highlight">UVM Testbenches</span><br>in Seconds</h1>
+    <p>Define your DUT interface, pick a protocol, and get a complete production-ready UVM structure — Interface, Driver, Monitor, Agent, Scoreboard, Coverage, Tests, and more.</p>
+    <div class="hero-btns">
+      <button class="btn-primary">Try Generator (No Signup)</button>
+      <button class="btn-secondary">Create Free Account</button>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="stats">
+    <div class="section-eyebrow">Trusted by Verification Engineers</div>
+    <div class="stats-grid">
+      <div><div class="stat-number">224</div><div class="stat-label">Testbenches Generated</div></div>
+      <div><div class="stat-number blue">46</div><div class="stat-label">Registered Engineers</div></div>
+      <div><div class="stat-number green">11</div><div class="stat-label">ZIP Downloads</div></div>
+      <div><div class="stat-number yellow">7</div><div class="stat-label">Protocols Supported</div></div>
+    </div>
+    <div class="proto-bar-section">
+      <div class="proto-bar-eyebrow">Protocol Usage Breakdown</div>
+      <div class="proto-bar">
+        <div class="pb pb-apb">apb (72)</div>
+        <div class="pb pb-axi">axi4_lite (46)</div>
+        <div class="pb pb-custom">custom (40)</div>
+        <div class="pb pb-ahb"></div>
+        <div class="pb pb-i2c"></div>
+        <div class="pb pb-spi"></div>
+        <div class="pb pb-uart"></div>
+      </div>
+      <div class="proto-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div>apb: 72</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>axi4_lite: 46</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#818cf8"></div>custom: 40</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>ahb: 23</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>i2c: 16</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>spi: 14</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>uart: 13</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="protocols">
+    <div class="section-eyebrow">Built-in Protocol Support</div>
+    <div class="proto-list">
+      <div class="proto-item"><div class="proto-name">AXI4-Lite</div><div class="proto-sub">AMBA</div></div>
+      <div class="proto-item"><div class="proto-name">APB</div><div class="proto-sub">AMBA</div></div>
+      <div class="proto-item"><div class="proto-name">AHB-Lite</div><div class="proto-sub">AMBA</div></div>
+      <div class="proto-item"><div class="proto-name">SPI</div><div class="proto-sub">Serial</div></div>
+      <div class="proto-item"><div class="proto-name">UART</div><div class="proto-sub">Serial</div></div>
+      <div class="proto-item"><div class="proto-name">I2C</div><div class="proto-sub">Serial</div></div>
+      <div class="proto-item"><div class="proto-name custom">Custom</div><div class="proto-sub">Your protocol</div></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="features">
+    <h2>Everything You Need</h2>
+    <p>From interface to top-level testbench — 13 UVM files generated with proper structure, constraints, and coverage.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Instant Generation</h3>
+        <p>Get a complete UVM testbench in seconds. No manual boilerplate ever again.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔌</div>
+        <h3>Multi-Protocol Support</h3>
+        <p>AXI4-Lite, APB, AHB-Lite, SPI, UART, I2C and custom protocols out of the box.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📦</div>
+        <h3>Production Ready</h3>
+        <p>All 13 UVM components — Interface, Driver, Monitor, Agent, Scoreboard and more.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>Coverage Built-in</h3>
+        <p>Functional coverage groups and assertions included automatically in every testbench.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📁</div>
+        <h3>ZIP Download</h3>
+        <p>Download your entire testbench as a structured ZIP file, ready to plug in.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🆓</div>
+        <h3>Free &amp; Open Source</h3>
+        <p>Completely free to use. No signup required to try the generator.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="cta">
+    <h2>Ready to generate your testbench?</h2>
+    <p>Join hundreds of verification engineers already using UVM Gen.</p>
+    <div class="hero-btns">
+      <button class="btn-primary">Try Generator (No Signup)</button>
+      <button class="btn-secondary">Create Free Account</button>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2025 UVM Gen. Free &amp; Open Source.</span>
+    <span>Built for Verification Engineers</span>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,36 @@
+class {{ name_blk }} extends uvm_reg_block;
+   `uvm_object_utils({{ name_blk }})
+
+{% for i in reg_data %}
+   rand {{ i.reg_name }}_reg {{ i.reg_name }};
+
+   {% for field in i.field %}
+   rand uvm_reg_field {{ field.field_name }};
+   {% endfor %}
+{% endfor %}
+
+   function new(string name = "{{ name_blk }}");
+      super.new(name, build_coverage(UVM_NO_COVERAGE));
+   endfunction: new
+
+   virtual function void build();
+      this.default_map = create_map(
+      .name("default_map"),
+      .base_addr({{ address_blk.replace('0x', 'h') }}),
+      .n_bytes(4),
+      .endian( UVM_LITTLE_ENDIAN),
+      .byte_addressing(1));
+
+{% for reg in reg_data %}
+      this.{{ reg.reg_name }} = {{ reg.reg_name }}_reg::type_id::create("{{ reg.reg_name }}",,get_full_name());
+      this.{{ reg.reg_name }}.configure(this, null, "");
+      this.{{ reg.reg_name }}.build();
+      this.default_map.add_reg(this.{{ reg.reg_name }}, `UVM_REG_ADDR_WIDTH'{{ reg.reg_address | replace('0x', 'h') }}, "RW", 0);
+
+      {% for field in reg.field %}
+      this.{{ field.field_name }} = this.{{ reg.reg_name }}.{{ field.field_name }};
+      {% endfor %}
+{% endfor %}
+   endfunction: build
+
+endclass: {{ name_blk }}

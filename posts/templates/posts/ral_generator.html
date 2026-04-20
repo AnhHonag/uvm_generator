@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UVM RAL Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0A0A0F;
+      --surface: #13131A;
+      --surface2: #1F1F2A;
+      --surface3: #16161F;
+      --border: #2A2A35;
+      --border2: #3F3F46;
+      --text: #ffffff;
+      --text2: #A1A1AA;
+      --text3: #71717A;
+      --text4: #52525B;
+      --purple: #A855F7;
+      --purple-hover: #9333EA;
+      --purple-dim: rgba(168,85,247,0.2);
+      --purple-border: rgba(168,85,247,0.4);
+      --purple-bg: rgba(168,85,247,0.1);
+      --red: #EF4444;
+      --red-bg: #371515;
+      --blue: #60A5FA;
+      --blue-bg: #1E3A5F;
+      --blue-hover: #234B72;
+      --green: #34D399;
+      --green-bg: rgba(52,211,153,0.1);
+      --green-border: rgba(52,211,153,0.3);
+      --amber: #FBBF24;
+      --amber-bg: rgba(251,191,36,0.1);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    .app { padding: 2rem; max-width: 1440px; margin: 0 auto; }
+
+    header { margin-bottom: 2rem; animation: fadeUp 0.5s ease both; }
+    header h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { font-size: 0.875rem; color: var(--text3); margin-top: 0.25rem; font-family: 'JetBrains Mono', monospace; }
+
+    /* NAV TABS */
+    .page-tabs {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 0.625rem 1.25rem;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s, border-color 0.15s;
+      border-radius: 0.375rem 0.375rem 0 0;
+    }
+    .tab-btn:hover { color: var(--text2); }
+    .tab-btn.active { color: var(--purple); border-bottom-color: var(--purple); }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fadeUp 0.3s ease both; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== LAYOUT ===== */
+    .main-grid {
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+    }
+    .left-col  { width: 480px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2rem; }
+    .mid-col   { flex: 1; min-width: 340px; display: flex; flex-direction: column; gap: 1.5rem; }
+    .right-col { width: 240px; flex-shrink: 0; }
+
+    .section-heading {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    /* ===== INPUTS ===== */
+    input[type="text"], input[type="number"], select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.875rem;
+      padding: 0 0.75rem;
+      height: 2.5rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 1px var(--purple);
+    }
+    input::placeholder { color: var(--text4); }
+    select option { background: var(--surface2); }
+
+    label.field-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 0.5rem;
+    }
+    label.field-label span { color: var(--text4); font-weight: 400; }
+    .field { margin-bottom: 1rem; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-purple { background: var(--purple); color: #fff; height: 2.25rem; padding: 0 1rem; }
+    .btn-purple:hover { background: var(--purple-hover); }
+    .btn-ghost { background: transparent; color: var(--purple); font-size: 0.75rem; height: 1.75rem; padding: 0 0.75rem; border-radius: 0.375rem; }
+    .btn-ghost:hover { background: var(--purple-bg); }
+    .btn-dark { background: var(--surface2); color: var(--text); height: 2.25rem; padding: 0 1rem; border: 1px solid var(--border); }
+    .btn-dark:hover { background: var(--border); }
+    .btn-icon {
+      background: transparent; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.75rem; height: 1.75rem; border-radius: 0.375rem;
+      color: var(--text3); transition: color 0.15s, background 0.15s; flex-shrink: 0;
+    }
+    .btn-icon:hover { color: var(--red); background: var(--red-bg); }
+    .btn-action-primary {
+      width: 100%; height: 3.5rem; background: var(--purple); color: #fff;
+      border-radius: 0.75rem; font-size: 1rem; font-weight: 700; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      box-shadow: 0 8px 32px rgba(168,85,247,0.25);
+      transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+      font-family: 'Syne', sans-serif;
+    }
+    .btn-action-primary:hover { background: var(--purple-hover); box-shadow: 0 8px 32px rgba(168,85,247,0.4); }
+    .btn-action-primary:active { transform: scale(0.98); }
+    .btn-action-secondary {
+      width: 100%; height: 3rem; background: var(--surface2); color: var(--text);
+      border-radius: 0.75rem; font-size: 0.875rem; font-weight: 600;
+      border: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      transition: background 0.15s; font-family: 'Syne', sans-serif;
+    }
+    .btn-action-secondary:hover { background: var(--border); }
+
+    /* ===== CHECKBOX ===== */
+    .checkbox-wrap { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; }
+    .checkbox-wrap span { font-size: 0.875rem; font-weight: 500; }
+    .checkbox-box {
+      width: 1.25rem; height: 1.25rem; border-radius: 0.25rem;
+      border: 2px solid var(--text4); display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s; flex-shrink: 0;
+    }
+    .checkbox-box.checked { background: var(--purple); border-color: var(--purple); }
+    .checkbox-box svg { display: none; }
+    .checkbox-box.checked svg { display: block; }
+
+    /* ===== EXCEL IMPORT ZONE ===== */
+    .import-zone {
+      border: 2px dashed var(--border2);
+      border-radius: 0.75rem;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: var(--surface);
+      position: relative;
+    }
+    .import-zone:hover, .import-zone.drag-over {
+      border-color: var(--purple);
+      background: var(--purple-bg);
+    }
+    .import-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+      width: 100%; height: 100%; border: none; background: none;
+    }
+    .import-icon { color: var(--text3); margin-bottom: 0.75rem; }
+    .import-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.35rem; }
+    .import-sub { font-size: 0.75rem; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+    .import-success {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      animation: fadeUp 0.25s ease;
+    }
+    .import-success-icon { color: var(--green); flex-shrink: 0; }
+    .import-success-text { flex: 1; }
+    .import-success-text strong { font-size: 0.875rem; display: block; }
+    .import-success-text span { font-size: 0.75rem; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+    /* ===== REGISTER TABLE ===== */
+    .reg-table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .reg-table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.875rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .reg-table-title { font-size: 0.9rem; font-weight: 700; }
+    .reg-count { font-size: 0.75rem; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+    .reg-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+    .reg-table th {
+      background: var(--surface3);
+      padding: 0.6rem 1rem;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text3);
+      border-bottom: 1px solid var(--border);
+    }
+    .reg-table td {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+    .reg-table tr:last-child td { border-bottom: none; }
+    .reg-table tr:hover td { background: var(--surface2); }
+    .reg-name { color: var(--purple); font-weight: 600; }
+    .reg-addr { color: var(--blue); }
+    .access-badge {
+      display: inline-block;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.25rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+    .access-RW  { background: var(--purple-dim); color: var(--purple); }
+    .access-RO  { background: var(--blue-bg); color: var(--blue); }
+    .access-WO  { background: var(--amber-bg); color: var(--amber); }
+    .access-RC  { background: var(--green-bg); color: var(--green); }
+
+    .field-expand { cursor: pointer; }
+    .field-expand:hover .reg-name { text-decoration: underline; }
+    .field-rows { display: none; }
+    .field-rows.open { display: table-row-group; }
+    .field-row td {
+      background: var(--surface3) !important;
+      padding: 0.4rem 1rem 0.4rem 2rem;
+      font-size: 0.75rem;
+      color: var(--text3);
+      border-bottom: 1px solid var(--border);
+    }
+    .field-row:last-child td { border-bottom: none; }
+
+    .chevron-icon { transition: transform 0.2s; display: inline-block; margin-right: 0.4rem; color: var(--text4); }
+    .chevron-icon.open { transform: rotate(90deg); }
+
+    /* ===== REGISTER MANUAL ENTRY CARD ===== */
+    .reg-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      animation: fadeUp 0.3s ease both;
+      margin-bottom: 1rem;
+    }
+    .reg-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .reg-card-left { display: flex; align-items: center; gap: 0.75rem; }
+    .reg-card-left strong { font-size: 0.9rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--purple); }
+    .reg-card-addr { font-size: 0.8rem; color: var(--blue); font-family: 'JetBrains Mono', monospace; }
+    .reg-card-body { padding: 1rem 1.25rem; }
+
+    .reg-top-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+
+    .field-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .field-entry {
+      display: grid;
+      grid-template-columns: 2fr 1fr 5rem 5rem 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+      background: var(--surface2);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+    }
+    .fe-input {
+      height: 2rem;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      padding: 0 0.5rem;
+      font-size: 0.8rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+    .fe-input:focus { border-color: var(--purple); }
+    .fe-select {
+      height: 2rem;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      padding: 0 0.5rem;
+      font-size: 0.8rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+    .field-list-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 5rem 5rem 1fr auto;
+      gap: 0.5rem;
+      padding: 0 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+    .fh-label { font-size: 0.7rem; font-weight: 600; color: var(--text4); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ===== EMPTY ===== */
+    .empty-state {
+      display: flex; align-items: center; justify-content: center;
+      height: 8rem; border: 1px dashed var(--border); border-radius: 0.5rem;
+      color: var(--text3); font-size: 0.875rem; text-align: center; padding: 1rem;
+    }
+
+    /* ===== ACTION BAR ===== */
+    .action-bar {
+      position: sticky; bottom: 0; padding-top: 1.5rem; margin-top: 2rem;
+      background: var(--bg); display: flex; flex-direction: column; gap: 0.75rem;
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 0.75rem;
+      padding: 0.875rem 1.25rem; font-size: 0.875rem; color: var(--text);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 0.5rem;
+      z-index: 9999; animation: toastIn 0.3s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--purple); flex-shrink: 0; }
+
+    /* ===== INFO BANNER ===== */
+    .info-banner {
+      background: var(--amber-bg);
+      border: 1px solid rgba(251,191,36,0.25);
+      border-radius: 0.5rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      color: var(--amber);
+      display: flex;
+      gap: 0.625rem;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    /* ===== BLOCK SELECTOR ===== */
+    .block-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .block-chip {
+      height: 2rem; padding: 0 0.875rem; border-radius: 9999px;
+      font-size: 0.75rem; font-weight: 600; cursor: pointer;
+      border: 1px solid transparent; background: var(--border2); color: var(--text3);
+      transition: all 0.15s; font-family: 'Syne', sans-serif;
+    }
+    .block-chip.active { background: var(--purple-dim); color: var(--purple); border-color: var(--purple-border); }
+
+    /* ===== CHECKBOXES ROW ===== */
+    .checkboxes-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+    @media (max-width: 1200px) {
+      .main-grid { flex-direction: column; }
+      .left-col { width: 100%; }
+      .mid-col { min-width: unset; width: 100%; }
+      .right-col { width: 100%; }
+    }
+
+    /* ===== SHARED NAVBAR ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      height: 56px;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(42,42,53,0.8);
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      gap: 1.5rem;
+    }
+    .navbar-brand {
+      display: flex; align-items: center; gap: 0.625rem;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .navbar-logo {
+      width: 28px; height: 28px; background: #5c6bc0;
+      border-radius: 7px; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .navbar-brand-text {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 1rem; font-weight: 800;
+      color: #fff; letter-spacing: -0.01em;
+    }
+    .navbar-brand-text em { color: #818cf8; font-style: normal; }
+    .navbar-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+    .navbar-nav { display: flex; align-items: center; gap: 0.25rem; }
+    .navbar-link {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.375rem 0.75rem; border-radius: 0.5rem;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.875rem; font-weight: 600;
+      color: #94a3b8; text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .navbar-link:hover { color: #fff; background: rgba(255,255,255,0.07); }
+    .navbar-link.active { color: #818cf8; background: rgba(129,140,248,0.12); }
+    .navbar-spacer { flex: 1; }
+    .navbar-badge {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9999px; font-size: 0.7rem; color: #64748b;
+    }
+    .navbar-badge .ndot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/">
+    <div class="navbar-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    </div>
+    <span class="navbar-brand-text">FIMA<em>·UVM</em></span>
+  </a>
+  <div class="navbar-divider"></div>
+  <nav class="navbar-nav">
+    <a class="navbar-link" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </a>
+    <a class="navbar-link" href="/uvmgenerator/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Generator
+    </a>
+    <a class="navbar-link active" href="/ral/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      RAL Generator
+    </a>
+  </nav>
+  <div class="navbar-spacer"></div>
+  <div class="navbar-badge"><div class="ndot"></div>v1.0.0</div>
+</nav>
+<div class="app">
+  <div class="page-tabs">
+    <button class="tab-btn" onclick="switchPage('dut')">DUT Config</button>
+    <button class="tab-btn active" onclick="switchPage('ral')">UVM RAL</button>
+  </div>
+
+  <!-- ===================== RAL PAGE ===================== -->
+  <div class="page active" id="page-ral">
+    <div class="main-grid">
+
+      <!-- LEFT: CONFIG -->
+      <div class="left-col">
+
+        <!-- RAL PROJECT -->
+        <section>
+          <div class="section-heading">RAL Config</div>
+
+          <div class="field">
+            <label class="field-label" for="ral-block-name">Block Name</label>
+            <input type="text" id="ral-block-name" value="" placeholder="e.g. mem_i2c_blk" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="ral-base-addr">Base Address</label>
+            <input type="text" id="ral-base-addr" value="0x0000_0000" placeholder="0x0000_0000" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="ral-bus-width">Bus Width <span>(bits)</span></label>
+            <select id="ral-bus-width">
+              <option value="32" selected>32</option>
+              <option value="64">64</option>
+              <option value="16">16</option>
+              <option value="8">8</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="ral-addr-width">Address Width <span>(bits)</span></label>
+            <input type="number" id="ral-addr-width" value="32" min="1" max="64" />
+          </div>
+
+          <div class="checkboxes-row" style="margin-bottom:1rem">
+            <label class="checkbox-wrap" onclick="toggleCheckbox('ral-enable-coverage')">
+              <div class="checkbox-box checked" id="ral-enable-coverage">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <span>Enable Coverage</span>
+            </label>
+            <label class="checkbox-wrap" onclick="toggleCheckbox('ral-enable-cdc')">
+              <div class="checkbox-box" id="ral-enable-cdc">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <span>CDC checks</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- EXCEL IMPORT -->
+        <section>
+          <div class="section-heading">Import from Excel</div>
+
+          <div id="import-zone-wrap">
+            <div class="import-zone" id="import-zone"
+                 ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="onFileSelect(event)" />
+              <div class="import-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                  <polyline points="10 9 9 9 8 9"/>
+                </svg>
+              </div>
+              <div class="import-title">Drop Excel file here</div>
+              <div class="import-sub">.xlsx / .xls — or click to browse</div>
+            </div>
+          </div>
+
+          <div id="import-success-banner" style="display:none; margin-top:0.75rem"></div>
+
+          <!-- Block selector (shown after import) -->
+          <div id="block-selector-wrap" style="display:none; margin-top:1rem">
+            <label class="field-label">Select Block Sheet</label>
+            <div class="block-chips" id="block-chips"></div>
+          </div>
+
+          <!-- Info about expected format -->
+          <div class="info-banner" style="margin-top:1rem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Expected columns: <b>Dec/Address</b>, <b>Register Name</b>, <b>Field Name</b>, <b>Width</b>, <b>Access</b>, <b>Default Value</b>, <b>Description</b></span>
+          </div>
+        </section>
+
+      </div><!-- /left-col -->
+
+      <!-- MIDDLE: REGISTERS -->
+      <div class="mid-col">
+
+        <!-- IMPORTED TABLE VIEW -->
+        <div id="imported-registers-section" style="display:none">
+          <div class="section-header">
+            <div class="section-heading" style="margin-bottom:0">Imported Registers</div>
+            <button class="btn btn-ghost" onclick="clearImport()">Clear Import</button>
+          </div>
+          <div id="imported-reg-table"></div>
+        </div>
+
+        <!-- MANUAL REGISTERS -->
+        <div id="manual-registers-section">
+          <div class="section-header">
+            <div class="section-heading" style="margin-bottom:0">Registers</div>
+            <button class="btn btn-purple" onclick="addRegister()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Register
+            </button>
+          </div>
+          <div id="registers-list"></div>
+          <div id="registers-empty" class="empty-state">
+            No registers. Import from Excel or click "Add Register".
+          </div>
+        </div>
+
+      </div><!-- /mid-col -->
+
+      <!-- RIGHT: ACTIONS -->
+      <div class="right-col">
+        <div class="action-bar" style="position:sticky;top:2rem;margin-top:0">
+          <button class="btn-action-primary" onclick="handleRalGenerate()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Generate RAL
+          </button>
+          <button class="btn-action-secondary" onclick="handleRalDownload()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Config
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /page-ral -->
+
+  <!-- ===================== DUT PAGE PLACEHOLDER ===================== -->
+  <div class="page" id="page-dut">
+    <div class="empty-state" style="height:16rem;flex-direction:column;gap:0.75rem">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text4)"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span>Open the DUT Config page (fima-dut-generator.html)</span>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ===================== PAGE SWITCH =====================
+function switchPage(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && name === 'dut') || (i === 1 && name === 'ral'));
+  });
+  document.getElementById('page-dut').classList.toggle('active', name === 'dut');
+  document.getElementById('page-ral').classList.toggle('active', name === 'ral');
+}
+
+// ===================== CHECKBOX =====================
+function toggleCheckbox(id) {
+  document.getElementById(id).classList.toggle('checked');
+}
+
+// ===================== STATE =====================
+let registers = [];      // manual registers
+let importedData = null; // parsed from xlsx
+let activeSheet = null;
+
+function uid() { return 'id_' + Math.random().toString(36).slice(2, 9); }
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== DRAG & DROP =====================
+function onDragOver(e) { e.preventDefault(); document.getElementById('import-zone').classList.add('drag-over'); }
+function onDragLeave()  { document.getElementById('import-zone').classList.remove('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('import-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processExcelFile(file);
+}
+function onFileSelect(e) { if (e.target.files[0]) processExcelFile(e.target.files[0]); }
+
+// ===================== EXCEL PARSE =====================
+function processExcelFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const parsed = {};
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+        parsed[sheetName] = parseRegisterSheet(rows, sheetName);
+      });
+      importedData = parsed;
+
+      // Show success
+      const sheetNames = Object.keys(parsed);
+      showImportSuccess(file.name, sheetNames);
+
+      // Auto-select first sheet
+      activeSheet = sheetNames[0];
+      renderImportedTable(activeSheet);
+      updateBlockName(activeSheet);
+
+    } catch (err) {
+      showToast('❌ Failed to parse Excel: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseRegisterSheet(rows, sheetName) {
+  // Find header row (contains "Register Name" or "Field Name")
+  let headerRow = -1;
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const r = rows[i];
+    if (r && r.some(c => typeof c === 'string' && (c.includes('Register') || c.includes('Field Name')))) {
+      headerRow = i;
+      break;
+    }
+  }
+  if (headerRow === -1) headerRow = 1;
+
+  // Find block name (row 0, col 0)
+  const blockName = rows[0]?.[0] || sheetName;
+
+  const registers = {};
+  let currentReg = null;
+
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || row.every(c => c === null || c === undefined || c === '')) continue;
+
+    // Col 0: Dec/absolute address (e.g. 0xFFFF_5000) — may be NaN after first reg row
+    // Col 1: Offset address
+    // Col 2: Register Name
+    // Col 3: Bit position (D0, D1, ...)
+    // Col 4: Field Name
+    // Col 5: Width
+    // Col 6: Access
+    // Col 7: Default Value
+    // Col 8: Description
+
+    const addr    = row[1] ?? null;
+    const regName = row[2] ?? null;
+    const bitPos  = row[3] ?? null;
+    const fName   = row[4] ?? null;
+    const width   = row[5] ?? null;
+    const access  = row[6] ?? null;
+    const defVal  = row[7] ?? null;
+    const desc    = row[8] ?? null;
+
+    if (addr !== null && regName !== null && String(regName).trim() !== '') {
+      // New register row
+      const key = String(addr).trim();
+      currentReg = {
+        id: uid(),
+        address: key,
+        name: String(regName).trim(),
+        fields: []
+      };
+      registers[key] = currentReg;
+    }
+
+    // Field row (if field name not empty and not a "reserved" bit with no name)
+    if (currentReg && fName !== null && String(fName).trim() !== '' && String(fName).trim() !== 'NaN') {
+      currentReg.fields.push({
+        id: uid(),
+        bit: String(bitPos ?? '').trim(),
+        name: String(fName).trim(),
+        width: parseInt(width) || 1,
+        access: String(access ?? 'RW').trim().toUpperCase(),
+        default: String(defVal ?? '0').trim(),
+        desc: String(desc ?? '').trim()
+      });
+    }
+  }
+
+  return { blockName, registers: Object.values(registers) };
+}
+
+function updateBlockName(sheetName) {
+  if (!importedData || !importedData[sheetName]) return;
+  const bn = importedData[sheetName].blockName;
+  document.getElementById('ral-block-name').value = bn || sheetName;
+}
+
+// ===================== RENDER IMPORT SUCCESS =====================
+function showImportSuccess(fileName, sheetNames) {
+  const banner = document.getElementById('import-success-banner');
+  banner.style.display = 'block';
+  banner.innerHTML = `
+    <div class="import-success">
+      <div class="import-success-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="import-success-text">
+        <strong>${esc(fileName)}</strong>
+        <span>${sheetNames.length} sheet(s) loaded</span>
+      </div>
+      <button class="btn-icon" onclick="clearImport()" title="Remove">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>`;
+
+  // Block chips
+  const chipWrap = document.getElementById('block-selector-wrap');
+  const chips = document.getElementById('block-chips');
+  chipWrap.style.display = sheetNames.length > 1 ? 'block' : 'none';
+  chips.innerHTML = sheetNames.map(s => `
+    <button class="block-chip ${s === activeSheet ? 'active' : ''}" id="chip-${s}" onclick="selectSheet('${s}')">${esc(s)}</button>
+  `).join('');
+}
+
+function selectSheet(name) {
+  activeSheet = name;
+  document.querySelectorAll('.block-chip').forEach(c => c.classList.remove('active'));
+  const chip = document.getElementById(`chip-${name}`);
+  if (chip) chip.classList.add('active');
+  renderImportedTable(name);
+  updateBlockName(name);
+}
+
+// ===================== RENDER IMPORTED TABLE =====================
+function renderImportedTable(sheetName) {
+  const data = importedData?.[sheetName];
+  if (!data) return;
+
+  const regs = data.registers;
+  document.getElementById('imported-registers-section').style.display = regs.length ? 'block' : 'none';
+  document.getElementById('manual-registers-section').style.display = regs.length ? 'none' : 'block';
+
+  if (!regs.length) return;
+
+  const rows = regs.map((r, ri) => {
+    const fieldRows = r.fields.map(f => `
+      <tr class="field-row">
+        <td></td>
+        <td style="color:var(--text2)">${esc(f.bit)}</td>
+        <td style="color:var(--text);">${esc(f.name)}</td>
+        <td>${f.width}</td>
+        <td><span class="access-badge access-${f.access}">${esc(f.access)}</span></td>
+        <td style="color:var(--blue)">${esc(f.default)}</td>
+        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.desc)}">${esc(f.desc)}</td>
+      </tr>
+    `).join('');
+
+    return `
+      <tbody>
+        <tr class="field-expand" onclick="toggleFields('fields-${ri}', 'chev-${ri}')">
+          <td><span class="chevron-icon" id="chev-${ri}">▶</span></td>
+          <td class="reg-addr">${esc(r.address)}</td>
+          <td class="reg-name">${esc(r.name)}</td>
+          <td>${r.fields.length}</td>
+          <td colspan="3" style="color:var(--text4);font-size:0.75rem">${r.fields.map(f=>f.name).join(', ')}</td>
+        </tr>
+      </tbody>
+      <tbody class="field-rows" id="fields-${ri}">${fieldRows}</tbody>
+    `;
+  }).join('');
+
+  document.getElementById('imported-reg-table').innerHTML = `
+    <div class="reg-table-wrap">
+      <div class="reg-table-header">
+        <span class="reg-table-title">Register Map — ${esc(data.blockName)}</span>
+        <span class="reg-count">${regs.length} registers · ${regs.reduce((a,r)=>a+r.fields.length,0)} fields</span>
+      </div>
+      <table class="reg-table">
+        <thead>
+          <tr>
+            <th style="width:28px"></th>
+            <th>Address</th>
+            <th>Register</th>
+            <th>Fields</th>
+            <th colspan="3">Field Names</th>
+          </tr>
+        </thead>
+        ${rows}
+      </table>
+    </div>`;
+}
+
+function toggleFields(id, chevId) {
+  const el = document.getElementById(id);
+  const ch = document.getElementById(chevId);
+  if (!el) return;
+  const open = el.classList.toggle('open');
+  if (ch) ch.classList.toggle('open', open);
+}
+
+function clearImport() {
+  importedData = null;
+  activeSheet = null;
+  document.getElementById('import-success-banner').style.display = 'none';
+  document.getElementById('block-selector-wrap').style.display = 'none';
+  document.getElementById('imported-registers-section').style.display = 'none';
+  document.getElementById('manual-registers-section').style.display = 'block';
+  // Reset file input
+  const zone = document.getElementById('import-zone');
+  zone.querySelector('input[type="file"]').value = '';
+  showToast('Import cleared');
+}
+
+// ===================== MANUAL REGISTERS =====================
+function renderRegisters() {
+  const list = document.getElementById('registers-list');
+  const empty = document.getElementById('registers-empty');
+  if (registers.length === 0) { list.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+
+  list.innerHTML = registers.map((r, ri) => {
+    const fieldsHtml = r.fields.length > 0 ? `
+      <div class="field-list-header">
+        <span class="fh-label">Field Name</span>
+        <span class="fh-label">Bit(s)</span>
+        <span class="fh-label">Width</span>
+        <span class="fh-label">Access</span>
+        <span class="fh-label">Default</span>
+        <span></span>
+      </div>
+      <div class="field-list">
+        ${r.fields.map(f => `
+          <div class="field-entry">
+            <input class="fe-input" type="text" value="${esc(f.name)}" placeholder="field_name"
+              onchange="updateField('${r.id}','${f.id}','name',this.value)"/>
+            <input class="fe-input" type="text" value="${esc(f.bit)}" placeholder="D0"
+              onchange="updateField('${r.id}','${f.id}','bit',this.value)"/>
+            <input class="fe-input" type="number" min="1" value="${f.width}"
+              onchange="updateField('${r.id}','${f.id}','width',parseInt(this.value)||1)"/>
+            <select class="fe-select" onchange="updateField('${r.id}','${f.id}','access',this.value)">
+              ${['RW','RO','WO','RC','W1C','W0C'].map(a=>`<option ${f.access===a?'selected':''}>${a}</option>`).join('')}
+            </select>
+            <input class="fe-input" type="text" value="${esc(f.default)}" placeholder="0"
+              onchange="updateField('${r.id}','${f.id}','default',this.value)"/>
+            <button class="btn-icon" onclick="removeField('${r.id}','${f.id}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>` : '<div style="font-size:0.75rem;color:var(--text4);padding:0.25rem 0">No fields. Click "Add Field".</div>';
+
+    return `
+      <div class="reg-card">
+        <div class="reg-card-header">
+          <div class="reg-card-left">
+            <strong>${esc(r.name) || 'REG_NAME'}</strong>
+            <span class="reg-card-addr">${esc(r.address) || '0x000'}</span>
+          </div>
+          <button class="btn-icon" onclick="removeRegister('${r.id}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="reg-card-body">
+          <div class="reg-top-row">
+            <div>
+              <label class="field-label" style="font-size:0.7rem;margin-bottom:0.25rem">Register Name</label>
+              <input type="text" style="height:2rem;font-size:0.8rem" value="${esc(r.name)}" placeholder="REG_NAME"
+                onchange="updateRegister('${r.id}','name',this.value)" />
+            </div>
+            <div>
+              <label class="field-label" style="font-size:0.7rem;margin-bottom:0.25rem">Offset Address</label>
+              <input type="text" style="height:2rem;font-size:0.8rem" value="${esc(r.address)}" placeholder="0x000"
+                onchange="updateRegister('${r.id}','address',this.value)" />
+            </div>
+            <div>
+              <label class="field-label" style="font-size:0.7rem;margin-bottom:0.25rem">Access Type</label>
+              <select style="height:2rem;font-size:0.8rem" onchange="updateRegister('${r.id}','access',this.value)">
+                ${['RW','RO','WO','Mixed'].map(a=>`<option ${(r.access||'Mixed')===a?'selected':''}>${a}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${fieldsHtml}
+          <button class="btn btn-ghost" style="margin-top:0.75rem" onclick="addField('${r.id}')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Field
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function addRegister() {
+  registers.push({ id: uid(), name: `REG_${registers.length}`, address: `0x${(registers.length * 4).toString(16).padStart(3,'0').toUpperCase()}`, access: 'Mixed', fields: [] });
+  renderRegisters();
+  setTimeout(() => {
+    const cards = document.querySelectorAll('.reg-card');
+    if (cards.length) cards[cards.length-1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 50);
+}
+
+function removeRegister(id) { registers = registers.filter(r => r.id !== id); renderRegisters(); }
+function updateRegister(id, field, val) { const r = registers.find(r => r.id === id); if (r) { r[field] = val; if (field === 'name' || field === 'address') renderRegisters(); } }
+
+function addField(rid) {
+  const r = registers.find(r => r.id === rid);
+  const idx = r.fields.length;
+  r.fields.push({ id: uid(), bit: `D${idx}`, name: `field_${idx}`, width: 1, access: 'RW', default: '0' });
+  renderRegisters();
+}
+function removeField(rid, fid) { const r = registers.find(r => r.id === rid); r.fields = r.fields.filter(f => f.id !== fid); renderRegisters(); }
+function updateField(rid, fid, field, val) { const r = registers.find(r => r.id === rid); const f = r.fields.find(f => f.id === fid); if (f) f[field] = val; }
+
+// ===================== BUILD OUTPUT JSON =====================
+function buildRalConfig() {
+  const blockName = document.getElementById('ral-block-name').value || 'my_ral_block';
+  const baseAddr  = document.getElementById('ral-base-addr').value  || '0x0';
+  const busWidth  = document.getElementById('ral-bus-width').value;
+  const addrWidth = document.getElementById('ral-addr-width').value;
+  const coverage  = document.getElementById('ral-enable-coverage').classList.contains('checked');
+  const cdc       = document.getElementById('ral-enable-cdc').classList.contains('checked');
+
+  let regs = [];
+  if (importedData && activeSheet && importedData[activeSheet]) {
+    regs = importedData[activeSheet].registers.map(r => ({
+      name: r.name,
+      offset: r.address,
+      fields: r.fields.map(f => ({
+        name: f.name,
+        bit_pos: f.bit,
+        width: f.width,
+        access: f.access,
+        reset_value: f.default,
+        description: f.desc
+      }))
+    }));
+  } else {
+    regs = registers.map(r => ({
+      name: r.name,
+      offset: r.address,
+      access: r.access,
+      fields: r.fields.map(f => ({
+        name: f.name,
+        bit_pos: f.bit,
+        width: f.width,
+        access: f.access,
+        reset_value: f.default
+      }))
+    }));
+  }
+
+  return {
+    block_name: blockName,
+    base_address: baseAddr,
+    bus_width: parseInt(busWidth),
+    address_width: parseInt(addrWidth),
+    coverage_enable: coverage,
+    cdc_checks: cdc,
+    registers: regs
+  };
+}
+
+function handleRalGenerate() {
+  const cfg = buildRalConfig();
+  fetch('/generate_ral/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cfg)
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.status === 'ok') { window.location.href = '/preview/'; }
+    else { showToast('❌ Generate failed'); }
+  })
+  .catch(() => { showToast('❌ Connection error — config built'); console.log(JSON.stringify(cfg, null, 2)); });
+}
+
+function handleRalDownload() {
+  const cfg = buildRalConfig();
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${cfg.block_name}_ral_config.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ RAL config downloaded!');
+}
+
+// ===================== TOAST =====================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="dot"></div>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity 0.3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ===================== INIT =====================
+renderRegisters();
+</script>
+</body>
+</html>

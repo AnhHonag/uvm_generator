@@ -1,0 +1,63 @@
+# =============================================================================
+# config.yaml - UVM Simulation Configuration
+#  - Mặc định: dùng file này
+#  - CLI: có thể override bất kỳ giá trị nào
+#  - Dễ đọc, dễ chỉnh, dễ validate
+# =============================================================================
+
+# --------------------------------------------------------------------------- #
+# 1. GLOBAL SETTINGS
+# --------------------------------------------------------------------------- #
+tool: xrun                   # dsim | xrun | vcs | questa
+make_run: run_test            # Makefile target
+#tool_options: "+UVM_CONFIG_DB_TRACE"              # Extra options: "-debug", "+acc", ...
+tool_options: ""
+# --------------------------------------------------------------------------- #
+# 2. TEST EXECUTION
+# --------------------------------------------------------------------------- #
+all_test: false               # true → run all tests
+test_name: base_test          # string → run single test (e.g., "tb_top.test1")
+
+# --------------------------------------------------------------------------- #
+# 3. SIMULATION FEATURES
+# --------------------------------------------------------------------------- #
+dump:
+  enable: true                # true/false → DUMP=1
+  format: shm                 # shm | vpd | fsdb
+  path: wave.shm              # optional custom path
+
+coverage:
+  enable: false                # true/false → COVERAGE=1
+  merge: false                # --REPORT_COVERAGE → merge .ucm
+  scope: "cov_work/scope"     # merge path (ifS merge=true)
+
+# --------------------------------------------------------------------------- #
+# 4. RANDOMIZATION
+# --------------------------------------------------------------------------- #
+seeds:                        # null | string | list
+  # - auto → script sẽ tự sinh random seed
+
+# --------------------------------------------------------------------------- #
+# 5. VERBOSITY & DEBUG
+# --------------------------------------------------------------------------- #
+uvm_verbosity: UVM_HIGH     # UVM_NONE | LOW | MEDIUM | HIGH | FULL | DEBUG
+debug_mode: false             # Bật thêm log, +define+DEBUG, ...
+
+# --------------------------------------------------------------------------- #
+# 6. SUMMARY & REPORT
+# --------------------------------------------------------------------------- #
+summary:
+  enable: false               # --SUMMARY
+  output_dir: ../testcase     # nơi lưu *_summary.log
+  per_test_dir: true          # true: lưu trong từng thư mục test
+
+# --------------------------------------------------------------------------- #
+# 7. ADVANCED / CI/CD
+# --------------------------------------------------------------------------- #
+env: {}                       # Biến môi trường bổ sung
+  # EXAMPLE:
+  # SIM_ROOT: /home/user/sim
+  # LICENSE_SERVER: 27000@lic-server
+
+timeout: 3600                 # seconds, kill nếu quá thời gian
+retry_on_fail: 0              # 0 = không retry, 1 = thử lại 1 lần

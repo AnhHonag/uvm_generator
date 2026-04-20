@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>UVM Generator</title>
+</head>
+
+<body>
+
+<h1>UVM Generator</h1>
+
+<button onclick="handleGenerate()">Generate</button>
+
+<div id="output"></div>
+
+<script>
+
+function handleGenerate() {
+  fetch('/generate/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      project_name: "demo_project"
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    console.log("DATA:", data);
+    display(data.files);
+  });
+}
+
+
+function display(files) {
+  const div = document.getElementById("output");
+  div.innerHTML = "";
+
+  for (const [name, content] of Object.entries(files)) {
+    const block = document.createElement("div");
+
+    block.innerHTML = `
+      <h3>${name}</h3>
+      <pre>${content}</pre>
+    `;
+
+    div.appendChild(block);
+  }
+}
+
+</script>
+
+</body>
+</html>

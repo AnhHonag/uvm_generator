@@ -1,0 +1,36 @@
+class {{module_name}}_base_seq extends uvm_sequence#({{module_name}}_seq_item);
+
+    `uvm_object_utils({{module_name}}_base_seq)
+
+    //----------------------------------------------------------------------
+    // Rand variables (only for input ports)
+    //----------------------------------------------------------------------
+    {% for port in ports %}
+    {% if port.direction == "input" %}
+    rand bit [{{port.width-1}}:0] {{port.name}};
+    {% endif %}
+    {% endfor %}
+
+    function new(string name = "{{module_name}}_base_seq");
+        super.new(name);
+    endfunction
+
+    task body();
+        {{module_name}}_seq_item item;
+
+        item = {{module_name}}_seq_item::type_id::create("item");
+
+        start_item(item);
+            item.randomize() with {
+            {% for port in ports %}
+            {% if port.direction == "input" %}
+                {{port.name}} == local::{{port.name}}{% if not loop.last %};{% endif %}
+
+            {% endif %}
+            {% endfor %}
+            };
+        finish_item(item);
+
+    endtask
+
+endclass

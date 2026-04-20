@@ -1,0 +1,30 @@
+class {{ reg_data.reg_name }}_reg extends uvm_reg;
+{% for field in reg_data.field %}
+   rand uvm_reg_field {{ field.field_name }};
+{% endfor %}
+
+   function new(string name = "ral_reg_obc_mem_{{ reg_data.reg_name }}");
+      super.new(.name(name), .n_bits({{ reg_data.reg_width }}), .has_coverage(UVM_NO_COVERAGE));
+   endfunction: new
+
+   virtual function void build();
+{% for field in reg_data.field %}
+      this.{{ field.field_name }} = uvm_reg_field::type_id::create("{{ field.field_name }}",,get_full_name());
+      this.{{ field.field_name }}.configure(
+      .parent(this),
+      .size({{ field.size }}),
+      .lsb_pos( {{ field.lsb_pos}}),
+      .access("{{ field.access }}"),
+      .volatile(0),
+      .reset(0),
+      .has_reset(1),
+      .is_rand(0),
+      .individually_accessible(1)
+      );
+
+{% endfor %}
+   endfunction: build
+
+   `uvm_object_utils({{ reg_data.reg_name }}_reg)
+endclass: {{ reg_data.reg_name }}_reg
+

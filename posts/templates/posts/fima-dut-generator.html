@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UVM Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0A0A0F;
+      --surface: #13131A;
+      --surface2: #1F1F2A;
+      --surface3: #16161F;
+      --border: #2A2A35;
+      --border2: #3F3F46;
+      --text: #ffffff;
+      --text2: #A1A1AA;
+      --text3: #71717A;
+      --text4: #52525B;
+      --purple: #A855F7;
+      --purple-hover: #9333EA;
+      --purple-dim: rgba(168,85,247,0.2);
+      --purple-border: rgba(168,85,247,0.4);
+      --purple-bg: rgba(168,85,247,0.1);
+      --red: #EF4444;
+      --red-bg: #371515;
+      --blue: #60A5FA;
+      --blue-bg: #1E3A5F;
+      --blue-hover: #234B72;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* .app style moved to navbar css block */
+
+    header { margin-bottom: 2rem; animation: fadeUp 0.5s ease both; }
+    header h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { font-size: 0.875rem; color: var(--text3); margin-top: 0.25rem; font-family: 'JetBrains Mono', monospace; }
+
+    .main-grid {
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+    }
+
+    .left-col { width: 620px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2rem; }
+    .mid-col { flex: 1; min-width: 340px; max-width: 480px; display: flex; flex-direction: column; gap: 2rem; }
+    .right-col { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; }
+
+    .section-heading {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"], input[type="number"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.875rem;
+      padding: 0 0.75rem;
+      height: 2.5rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 1px var(--purple);
+    }
+    input::placeholder { color: var(--text4); }
+
+    label.field-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 0.5rem;
+    }
+    label.field-label span { color: var(--text4); font-weight: 400; }
+
+    .field { margin-bottom: 1rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-purple {
+      background: var(--purple);
+      color: #fff;
+      height: 2.25rem;
+      padding: 0 1rem;
+    }
+    .btn-purple:hover { background: var(--purple-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--purple);
+      font-size: 0.75rem;
+      height: 1.75rem;
+      padding: 0 0.75rem;
+      border-radius: 0.375rem;
+    }
+    .btn-ghost:hover { background: var(--purple-bg); }
+
+    .btn-dark {
+      background: var(--surface2);
+      color: var(--text);
+      height: 2.25rem;
+      padding: 0 1rem;
+      border: 1px solid var(--border);
+    }
+    .btn-dark:hover { background: var(--border); }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 0.375rem;
+      color: var(--text3);
+      transition: color 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { color: var(--red); background: var(--red-bg); }
+
+    .btn-action-primary {
+      width: 100%;
+      height: 3.5rem;
+      background: var(--purple);
+      color: #fff;
+      border-radius: 0.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 8px 32px rgba(168,85,247,0.25);
+      transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+      font-family: 'Syne', sans-serif;
+    }
+    .btn-action-primary:hover { background: var(--purple-hover); box-shadow: 0 8px 32px rgba(168,85,247,0.4); }
+    .btn-action-primary:active { transform: scale(0.98); }
+
+    .btn-action-secondary {
+      width: 100%;
+      height: 3rem;
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.15s;
+      font-family: 'Syne', sans-serif;
+    }
+    .btn-action-secondary:hover { background: var(--border); }
+
+    .checkbox-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-wrap span { font-size: 0.875rem; font-weight: 500; }
+
+    .checkbox-box {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 0.25rem;
+      border: 2px solid var(--text4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+      flex-shrink: 0;
+    }
+    .checkbox-box.checked {
+      background: var(--purple);
+      border-color: var(--purple);
+    }
+    .checkbox-box svg { display: none; }
+    .checkbox-box.checked svg { display: block; }
+
+    .protocol-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header-left { display: flex; align-items: center; gap: 0.5rem; }
+    .card-header-left strong { font-size: 1rem; font-weight: 700; }
+    .card-header-left span { font-size: 0.875rem; color: var(--text3); }
+
+    .card-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .sub-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .clock-row, .reset-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      height: 2.5rem;
+      padding: 0 0.75rem;
+      background: var(--surface2);
+      border-radius: 0.5rem;
+      margin-bottom: 0.5rem;
+      position: relative;
+    }
+
+    .mini-input {
+      width: 6rem;
+      height: 1.75rem;
+      background: var(--surface3);
+      border: none;
+      border-radius: 0.25rem;
+      padding: 0 0.5rem;
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+    .mini-input:focus { box-shadow: 0 0 0 1px var(--purple); }
+
+    .dropdown-wrap { position: relative; display: inline-block; }
+    .dropdown-trigger {
+      width: 6rem;
+      height: 1.75rem;
+      background: var(--surface3);
+      border: none;
+      border-radius: 0.25rem;
+      padding: 0 0.5rem;
+      font-size: 0.875rem;
+      font-family: 'Syne', sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      outline: none;
+    }
+    .dropdown-trigger:hover { background: var(--surface2); }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      width: 6rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      z-index: 100;
+      overflow: hidden;
+      display: none;
+    }
+    .dropdown-menu.open { display: block; }
+    .dropdown-item {
+      width: 100%;
+      height: 2rem;
+      padding: 0 0.5rem;
+      text-align: left;
+      background: transparent;
+      border: none;
+      font-size: 0.875rem;
+      font-family: 'Syne', sans-serif;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      transition: background 0.1s;
+    }
+    .dropdown-item:hover { background: var(--border); }
+    .dropdown-item.active { color: var(--purple); }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .toggle-label { font-size: 0.75rem; color: var(--text3); }
+    .toggle-track {
+      width: 2.25rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      background: var(--border2);
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-track.on { background: var(--purple); }
+    .toggle-thumb {
+      position: absolute;
+      top: 0.125rem;
+      left: 0.125rem;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(1rem); }
+
+    .btn-icon-sm {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text4);
+      opacity: 0.7;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .signal-row:hover .btn-icon-sm {
+      opacity: 1;
+      color: var(--red);
+    }
+
+    .components-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .component-pill {
+      height: 2rem;
+      padding: 0 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: var(--border2);
+      color: var(--text3);
+      transition: all 0.15s;
+      font-family: 'Syne', sans-serif;
+    }
+    .component-pill.active {
+      background: var(--purple-dim);
+      color: var(--purple);
+      border-color: var(--purple-border);
+    }
+
+    .signals-section { margin-top: 0.25rem; }
+    .signals-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .signals-title { 
+      font-size: 0.9rem; 
+      font-weight: 600; 
+      color: var(--text2); 
+    }
+
+    .signal-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 52px;
+      padding: 0 16px;
+      background: var(--surface2);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      transition: background 0.15s;
+    }
+    .signal-row:hover { background: #252532; }
+
+    .signal-name-input {
+      flex: 1 1 auto;
+      min-width: 200px;
+      height: 40px;
+      background: #16161F;
+      border: 1px solid #2A2A35;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .signal-name-input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25);
+      background: #1c1c28;
+    }
+
+    .dir-pill {
+      height: 36px;
+      min-width: 82px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .dir-pill.input  { background: #27272A; color: #D4D4D8; }
+    .dir-pill.output { background: var(--blue-bg); color: var(--blue); }
+
+    .width-input {
+      flex: 1 1 auto;
+      min-width: 50px;
+      height: 40px;
+      background: #16161F;
+      border: 1px solid #2A2A35;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .width-input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25);
+    }
+
+    .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 8rem;
+      border: 1px dashed var(--border);
+      border-radius: 0.5rem;
+      color: var(--text3);
+      font-size: 0.875rem;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .test-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      transition: border-color 0.15s;
+      animation: fadeUp 0.25s ease both;
+    }
+    .test-card:hover { border-color: var(--border2); }
+
+    .test-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.625rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .test-num { font-size: 0.875rem; font-weight: 700; color: var(--text2); }
+    .test-remove-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Syne', sans-serif;
+      color: var(--text3);
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      transition: color 0.15s, background 0.15s;
+    }
+    .test-remove-btn:hover { color: var(--red); background: var(--red-bg); }
+
+    .test-card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .test-fields-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    .test-fields-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    .test-field-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text3);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    .test-field-input {
+      width: 100%;
+      height: 2.25rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0 0.75rem;
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .test-field-input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 1px var(--purple);
+    }
+    .test-field-input::placeholder { color: var(--text4); }
+
+    .test-reset-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      padding-bottom: 0.25rem;
+    }
+    .test-reset-wrap span { font-size: 0.8rem; font-weight: 600; color: var(--text2); white-space: nowrap; }
+
+    .action-bar {
+      position: sticky;
+      bottom: 0;
+      padding-top: 1.5rem;
+      margin-top: 2rem;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    #protocols-list { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .checkboxes-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.875rem 1.25rem;
+      font-size: 0.875rem;
+      color: var(--text);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 9999;
+      animation: toastIn 0.3s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--purple); flex-shrink: 0; }
+
+    @media (max-width: 1200px) {
+      .main-grid { flex-direction: column; }
+      .left-col { width: 100%; }
+      .mid-col { min-width: unset; width: 100%; }
+      .right-col { width: 100%; }
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.15s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 1rem;
+      width: 520px;
+      max-width: calc(100vw - 2rem);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+      animation: fadeUp 0.2s ease both;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 1rem; font-weight: 700; }
+
+    .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .suggestion-pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      font-family: 'Syne', sans-serif;
+    }
+    .suggestion-pill:hover { border-color: var(--purple-border); background: var(--purple-bg); }
+    .suggestion-pill.selected { border-color: var(--purple); background: var(--purple-dim); }
+    .suggestion-pill .pill-name { font-size: 0.875rem; font-weight: 700; color: var(--text); }
+    .suggestion-pill .pill-desc { font-size: 0.7rem; color: var(--text3); margin-top: 0.2rem; line-height: 1.3; }
+
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text4);
+      font-size: 0.75rem;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .sc-suggestion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .sc-suggestion-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Syne', sans-serif;
+    }
+    .sc-suggestion-item:hover { border-color: var(--purple-border); background: var(--purple-bg); }
+    .sc-suggestion-item.selected { border-color: var(--purple); background: var(--purple-dim); }
+    .sc-suggestion-item .sc-name { font-size: 0.875rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .sc-suggestion-item .sc-desc { font-size: 0.75rem; color: var(--text3); }
+
+    /* ===== SHARED NAVBAR ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      height: 56px;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(42,42,53,0.8);
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      gap: 1.5rem;
+    }
+    .navbar-brand {
+      display: flex; align-items: center; gap: 0.625rem;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .navbar-logo {
+      width: 28px; height: 28px; background: #5c6bc0;
+      border-radius: 7px; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .navbar-brand-text {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 1rem; font-weight: 800;
+      color: #fff; letter-spacing: -0.01em;
+    }
+    .navbar-brand-text em { color: #818cf8; font-style: normal; }
+    .navbar-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+    .navbar-nav { display: flex; align-items: center; gap: 0.25rem; }
+    .navbar-link {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.375rem 0.75rem; border-radius: 0.5rem;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.875rem; font-weight: 600;
+      color: #94a3b8; text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .navbar-link:hover { color: #fff; background: rgba(255,255,255,0.07); }
+    .navbar-link.active { color: #818cf8; background: rgba(129,140,248,0.12); }
+    .navbar-spacer { flex: 1; }
+    .navbar-badge {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9999px; font-size: 0.7rem; color: #64748b;
+    }
+    .navbar-badge .ndot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+    
+    .app { padding: 1.5rem 2rem 2rem; max-width: 1440px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="/">
+    <div class="navbar-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    </div>
+    <span class="navbar-brand-text">FIMA<em>·UVM</em></span>
+  </a>
+  <div class="navbar-divider"></div>
+  <nav class="navbar-nav">
+    <a class="navbar-link" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </a>
+    <a class="navbar-link active" href="/uvmgenerator/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Generator
+    </a>
+    <a class="navbar-link" href="/ral/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      RAL Generator
+    </a>
+  </nav>
+  <div class="navbar-spacer"></div>
+  <div class="navbar-badge"><div class="ndot"></div>v1.0.0</div>
+</nav>
+<div class="app">
+  <header>
+    <h1>UVM Generator</h1>
+    <p>IP verification testbench generator</p>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- LEFT COLUMN: PROJECT + PROTOCOLS -->
+    <div class="left-col">
+
+      <!-- PROJECT SECTION -->
+      <section id="project-section">
+        <div class="section-heading">PROJECT</div>
+
+        <div class="field">
+          <label class="field-label" for="project-name">Project Name</label>
+          <input type="text" id="project-name" value="my_dut" placeholder="my_dut" />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="module-name">Module Name <span>(optional)</span></label>
+          <input type="text" id="module-name" value="" placeholder="defaults to project name" />
+        </div>
+
+        <div class="checkboxes-row">
+          <label class="checkbox-wrap" onclick="toggleCheckbox('enable-sva')">
+            <div class="checkbox-box checked" id="enable-sva">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span>Enable SVA</span>
+          </label>
+          <label class="checkbox-wrap" onclick="toggleCheckbox('enable-coverage')">
+            <div class="checkbox-box checked" id="enable-coverage">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span>Enable Coverage</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- PROTOCOLS SECTION -->
+      <section id="protocols-section">
+        <div class="section-header">
+          <div class="section-heading" style="margin-bottom:0">PROTOCOLS</div>
+          <button class="btn btn-purple" onclick="addProtocol()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Protocol
+          </button>
+        </div>
+
+        <div id="protocols-list"></div>
+        <div id="protocols-empty" class="empty-state">
+          No protocols configured. Click "Add Protocol" to add one.
+        </div>
+      </section>
+
+    </div><!-- /left-col -->
+
+    <!-- MIDDLE COLUMN: TEST SCENARIOS -->
+    <div class="mid-col">
+      <section id="scenarios-section">
+        <div class="section-header">
+          <div class="section-heading" style="margin-bottom:0">TEST SCENARIOS</div>
+          <button class="btn btn-purple" onclick="addScenario()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Test
+          </button>
+        </div>
+
+        <div id="scenarios-list"></div>
+        <div id="scenarios-empty" class="empty-state">
+          No test scenarios. Click "Add Test" to create one.
+        </div>
+      </section>
+    </div><!-- /mid-col -->
+
+    <!-- RIGHT COLUMN: ACTION BUTTONS -->
+    <div class="right-col">
+      <div class="action-bar" style="position:sticky;top:2rem;margin-top:0">
+        <button class="btn-action-primary" onclick="handleGenerate()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          Generate Preview
+        </button>
+        <button class="btn-action-secondary" onclick="handleDownload()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download ZIP
+        </button>
+      </div>
+    </div><!-- /right-col -->
+
+  </div>
+</div>
+
+<!-- ===== ADD PROTOCOL MODAL ===== -->
+<div id="protocol-modal" class="modal-overlay" style="display:none" onclick="closeProtocolModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Add Protocol</span>
+      <button class="btn-icon" onclick="closeProtocolModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="field-label">Protocol Suggestions</label>
+        <div class="suggestion-grid" id="protocol-suggestion-grid"></div>
+      </div>
+      <div class="or-divider">or enter a custom name</div>
+      <div>
+        <label class="field-label">Protocol Name <span>(required)</span></label>
+        <input type="text" id="modal-protocol-name" placeholder="e.g. MY_BUS, CUSTOM_IF ..." />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-dark" onclick="closeProtocolModal()">Cancel</button>
+      <button class="btn btn-purple" onclick="confirmAddProtocol()">Add Protocol</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADD SCENARIO MODAL ===== -->
+<div id="scenario-modal" class="modal-overlay" style="display:none" onclick="closeScenarioModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Add Test Scenario</span>
+      <button class="btn-icon" onclick="closeScenarioModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="field-label">Scenario Suggestions</label>
+        <div class="sc-suggestion-list" id="scenario-suggestion-list"></div>
+      </div>
+      <div class="or-divider">or enter a custom name</div>
+      <div>
+        <label class="field-label">Test Name <span>(required)</span></label>
+        <input type="text" id="modal-scenario-name" placeholder="e.g. my_custom_test ..." />
+      </div>
+      <div>
+        <label class="field-label">Description <span>(optional)</span></label>
+        <input type="text" id="modal-scenario-desc" placeholder="Brief description" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-dark" onclick="closeScenarioModal()">Cancel</button>
+      <button class="btn btn-purple" onclick="confirmAddScenario()">Add Test</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== STATE ====================
+let protocols = [];
+let scenarios = [];
+
+// ==================== PROTOCOL SUGGESTIONS ====================
+const PROTOCOL_SUGGESTIONS = [
+  { name: 'AXI4',     type: 'axi4',     clock: 'clk',    freq: '100MHz', reset: 'rst_n',    desc: 'AXI4 Full — high-performance memory-mapped' },
+  { name: 'AXI4-Lite',type: 'axi4lite', clock: 'clk',    freq: '100MHz', reset: 'rst_n',    desc: 'AXI4-Lite — lightweight register interface' },
+  { name: 'AXI4-Stream',type:'axi4s',   clock: 'aclk',   freq: '250MHz', reset: 'aresetn',  desc: 'AXI4-Stream — unidirectional data streaming' },
+  { name: 'APB3',     type: 'apb3',     clock: 'pclk',   freq: '50MHz',  reset: 'preset_n', desc: 'APB3 — low-power peripheral bus' },
+  { name: 'APB4',     type: 'apb4',     clock: 'pclk',   freq: '100MHz', reset: 'preset_n', desc: 'APB4 — APB with protection & strobe' },
+  { name: 'AHB',      type: 'ahb',      clock: 'hclk',   freq: '100MHz', reset: 'hreset_n', desc: 'AHB — high-bandwidth system bus' },
+  { name: 'AHB-Lite', type: 'ahblite',  clock: 'hclk',   freq: '100MHz', reset: 'hreset_n', desc: 'AHB-Lite — single master AHB' },
+  { name: 'SPI',      type: 'spi',      clock: 'sclk',   freq: '25MHz',  reset: 'rst_n',    desc: 'SPI — serial peripheral interface' },
+  { name: 'I2C',      type: 'i2c',      clock: 'scl',    freq: '400KHz', reset: 'rst_n',    desc: 'I2C — two-wire inter-IC bus' },
+  { name: 'UART',     type: 'uart',     clock: 'clk',    freq: '100MHz', reset: 'rst_n',    desc: 'UART — universal async receiver/transmitter' },
+  { name: 'PCIe',     type: 'pcie',     clock: 'ref_clk',freq: '100MHz', reset: 'perst_n',  desc: 'PCIe — PCI Express serial bus' },
+  { name: 'Custom',   type: 'custom',   clock: 'clk',    freq: '100MHz', reset: 'rst_n',    desc: 'Custom — define your own interface' },
+];
+
+// ==================== SCENARIO SUGGESTIONS ====================
+const SCENARIO_SUGGESTIONS = [
+  { name: 'base_test',           description: 'Basic sanity test' },
+  { name: 'smoke_test',          description: 'Quick smoke verification' },
+  { name: 'write_test',          description: 'Write transaction test' },
+  { name: 'read_test',           description: 'Read transaction test' },
+  { name: 'read_write_test',     description: 'Mixed read/write test' },
+  { name: 'burst_test',          description: 'Burst transfer test' },
+  { name: 'stress_test',         description: 'Full stress / corner case test' },
+  { name: 'reset_test',          description: 'Reset sequence test' },
+  { name: 'error_inject_test',   description: 'Error injection & recovery' },
+  { name: 'back2back_test',      description: 'Back-to-back transactions' },
+  { name: 'reg_access_test',     description: 'Register read/write access' },
+  { name: 'idle_test',           description: 'Idle & low-activity test' },
+];
+
+// ==================== UTILS ====================
+function uid() { return 'id_' + Math.random().toString(36).slice(2, 9); }
+
+function icon(name, size = 16) {
+  const icons = {
+    x: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+    plus: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    chevron: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+    grip: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1" fill="currentColor"/><circle cx="15" cy="6" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="18" r="1" fill="currentColor"/><circle cx="15" cy="18" r="1" fill="currentColor"/></svg>`,
+  };
+  return icons[name] || '';
+}
+
+// ==================== CHECKBOX ====================
+function toggleCheckbox(id) {
+  const box = document.getElementById(id);
+  box.classList.toggle('checked');
+}
+
+// ==================== DROPDOWN ====================
+let openDropdown = null;
+document.addEventListener('click', e => {
+  if (openDropdown && !openDropdown.contains(e.target)) {
+    closeAllDropdowns();
+  }
+});
+
+function closeAllDropdowns() {
+  document.querySelectorAll('.dropdown-menu.open').forEach(m => m.classList.remove('open'));
+  openDropdown = null;
+}
+
+function toggleDropdown(triggerId) {
+  const wrap = document.getElementById(triggerId).closest('.dropdown-wrap');
+  const menu = wrap.querySelector('.dropdown-menu');
+  const wasOpen = menu.classList.contains('open');
+  closeAllDropdowns();
+  if (!wasOpen) {
+    menu.classList.add('open');
+    openDropdown = wrap;
+  }
+}
+
+// ==================== RENDER PROTOCOLS ====================
+function renderProtocols() {
+  const list = document.getElementById('protocols-list');
+  const empty = document.getElementById('protocols-empty');
+
+  if (protocols.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = protocols.map((p, pi) => renderProtocolCard(p, pi)).join('');
+}
+
+function renderProtocolCard(p, pi) {
+  const clocksHtml = p.clocks.map((c, ci) => `
+    <div class="clock-row">
+      <input class="mini-input" type="text" value="${esc(c.name)}" placeholder="clk"
+        onchange="updateClock('${p.id}','${c.id}','name',this.value)" />
+      <div class="dropdown-wrap">
+        <button class="dropdown-trigger" id="dd-edge-${p.id}-${c.id}"
+          onclick="toggleDropdown('dd-edge-${p.id}-${c.id}')">
+          <span id="edge-val-${p.id}-${c.id}">${c.edge}</span>${icon('chevron')}
+        </button>
+        <div class="dropdown-menu" id="dd-edge-menu-${p.id}-${c.id}">
+          ${['posedge','negedge'].map(e => `<button class="dropdown-item ${c.edge===e?'active':''}"
+            onclick="selectEdge('${p.id}','${c.id}','${e}')">${e}</button>`).join('')}
+        </div>
+      </div>
+      <input class="mini-input" type="text" value="${esc(c.frequency)}" placeholder="100MHz"
+        onchange="updateClock('${p.id}','${c.id}','frequency',this.value)" />
+      <button class="btn-icon-sm" onclick="removeClock('${p.id}','${c.id}')" title="Remove clock">${icon('x', 14)}</button>
+    </div>
+  `).join('');
+
+  const resetsHtml = p.resets.map((r, ri) => `
+    <div class="reset-row">
+      <input class="mini-input" type="text" value="${esc(r.name)}" placeholder="rst_n"
+        onchange="updateReset('${p.id}','${r.id}','name',this.value)" />
+      <div class="dropdown-wrap">
+        <button class="dropdown-trigger" id="dd-level-${p.id}-${r.id}"
+          onclick="toggleDropdown('dd-level-${p.id}-${r.id}')">
+          <span style="font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${r.activeLevel}</span>${icon('chevron')}
+        </button>
+        <div class="dropdown-menu" style="width:7rem" id="dd-level-menu-${p.id}-${r.id}">
+          ${['0 (Low)','1 (High)'].map(lv => `<button class="dropdown-item ${r.activeLevel===lv?'active':''}" style="font-size:0.8rem"
+            onclick="selectLevel('${p.id}','${r.id}','${lv}')">${lv}</button>`).join('')}
+        </div>
+      </div>
+      <div class="toggle-wrap" onclick="toggleAsync('${p.id}','${r.id}')">
+        <span class="toggle-label">Async</span>
+        <div class="toggle-track ${r.async?'on':''}">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+      <button class="btn-icon-sm" onclick="removeReset('${p.id}','${r.id}')" title="Remove reset">${icon('x', 14)}</button>
+    </div>
+  `).join('');
+
+  const pillsHtml = p.components.map(c => `
+    <button class="component-pill ${c.checked?'active':''}" onclick="toggleComponent('${p.id}','${c.name}')">${c.name}</button>
+  `).join('');
+
+  const signalsHtml = p.signals.map(s => `
+    <div class="signal-row">
+      <input class="signal-name-input" type="text" value="${esc(s.name)}" placeholder="signal_name"
+        onchange="updateSignal('${p.id}','${s.id}','name',this.value)" />
+      <button class="dir-pill ${s.direction}" onclick="toggleSignalDir('${p.id}','${s.id}')">${s.direction}</button>
+      <input class="width-input" type="number" min="1" value="${s.width}"
+        onchange="updateSignal('${p.id}','${s.id}','width',parseInt(this.value)||1)" />
+      <button class="btn-icon-sm" onclick="removeSignal('${p.id}','${s.id}')" title="Delete signal">${icon('x')}</button>
+    </div>
+  `).join('');
+
+  return `
+    <div class="protocol-card" id="card-${p.id}">
+      <div class="card-header">
+        <div class="card-header-left">
+          <strong>${esc(p.name)}</strong>
+          <span>— ${esc(p.type)}</span>
+        </div>
+        <button class="btn-icon" onclick="removeProtocol('${p.id}')" title="Remove protocol">${icon('x')}</button>
+      </div>
+      <div class="card-body">
+        <div>
+          <span class="sub-label">Clock</span>
+          ${clocksHtml}
+          <button class="btn btn-ghost" onclick="addClock('${p.id}')">${icon('plus', 14)} Add Clock</button>
+        </div>
+
+        <div>
+          <span class="sub-label">Reset</span>
+          ${resetsHtml}
+          <button class="btn btn-ghost" onclick="addReset('${p.id}')">${icon('plus', 14)} Add Reset</button>
+        </div>
+
+        <div>
+          <span class="sub-label">Components</span>
+          <div class="components-row">${pillsHtml}</div>
+        </div>
+
+        <div class="signals-section">
+          <div class="signals-header">
+            <span class="signals-title">Ports / Signals for ${esc(p.name)}</span>
+            <div style="display:flex;gap:0.5rem">
+              <button class="btn btn-dark" style="font-size:0.75rem;height:2.25rem" onclick="autoSignals('${p.id}')">Auto from Protocol</button>
+              <button class="btn btn-purple" style="font-size:0.75rem" onclick="addSignal('${p.id}')">${icon('plus', 14)} Add Signal</button>
+            </div>
+          </div>
+          ${p.signals.length ? signalsHtml : '<div class="empty-state" style="height:5rem">No signals. Click "Add Signal" or "Auto from Protocol".</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ==================== PROTOCOL ACTIONS ====================
+function addProtocol() {
+  // Populate suggestion grid
+  const grid = document.getElementById('protocol-suggestion-grid');
+  grid.innerHTML = PROTOCOL_SUGGESTIONS.map(s => `
+    <button class="suggestion-pill" id="proto-sug-${s.type}" onclick="selectProtocolSuggestion('${s.type}')">
+      <div class="pill-name">${s.name}</div>
+      <div class="pill-desc">${s.desc}</div>
+    </button>
+  `).join('');
+  document.getElementById('modal-protocol-name').value = '';
+  document.getElementById('protocol-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('modal-protocol-name').focus(), 100);
+}
+
+let _selectedProtoSug = null;
+
+function selectProtocolSuggestion(type) {
+  _selectedProtoSug = PROTOCOL_SUGGESTIONS.find(s => s.type === type);
+  document.querySelectorAll('.suggestion-pill').forEach(el => el.classList.remove('selected'));
+  document.getElementById(`proto-sug-${type}`).classList.add('selected');
+  document.getElementById('modal-protocol-name').value = _selectedProtoSug.name;
+  document.getElementById('modal-protocol-name').focus();
+}
+
+function closeProtocolModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('protocol-modal').style.display = 'none';
+  _selectedProtoSug = null;
+}
+
+function confirmAddProtocol() {
+  const nameInput = document.getElementById('modal-protocol-name').value.trim();
+  if (!nameInput) { document.getElementById('modal-protocol-name').focus(); showToast('Please enter a protocol name'); return; }
+  const sug = _selectedProtoSug;
+  protocols.push({
+    id: uid(),
+    name: nameInput,
+    type: sug ? sug.type : nameInput.toLowerCase().replace(/\s+/g, '_'),
+    clocks: [{ id: uid(), name: sug ? sug.clock : 'clk', edge: 'posedge', frequency: sug ? sug.freq : '100MHz' }],
+    resets: [{ id: uid(), name: sug ? sug.reset : 'rst_n', activeLevel: '0 (Low)', async: true }],
+    components: [
+      { name: 'Scoreboard', checked: true },
+      { name: 'Coverage',   checked: true },
+      { name: 'Driver',     checked: true },
+      { name: 'Monitor',    checked: true },
+      { name: 'Sequencer',  checked: false },
+    ],
+    signals: []
+  });
+  document.getElementById('protocol-modal').style.display = 'none';
+  _selectedProtoSug = null;
+  renderProtocols();
+  setTimeout(() => {
+    const cards = document.querySelectorAll('.protocol-card');
+    if (cards.length) cards[cards.length-1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 50);
+  showToast(`✓ Protocol "${nameInput}" added`);
+}
+
+function removeProtocol(id) {
+  protocols = protocols.filter(p => p.id !== id);
+  renderProtocols();
+}
+
+function addClock(pid) {
+  const p = protocols.find(x => x.id === pid);
+  p.clocks.push({ id: uid(), name: 'clk', edge: 'posedge', frequency: '100MHz' });
+  renderProtocols();
+}
+
+function removeClock(pid, cid) {
+  const p = protocols.find(x => x.id === pid);
+  p.clocks = p.clocks.filter(c => c.id !== cid);
+  renderProtocols();
+}
+
+function updateClock(pid, cid, field, val) {
+  const p = protocols.find(x => x.id === pid);
+  const c = p.clocks.find(c => c.id === cid);
+  c[field] = val;
+}
+
+function selectEdge(pid, cid, edge) {
+  const p = protocols.find(x => x.id === pid);
+  const c = p.clocks.find(c => c.id === cid);
+  c.edge = edge;
+  closeAllDropdowns();
+  document.getElementById(`edge-val-${pid}-${cid}`).textContent = edge;
+  const menu = document.getElementById(`dd-edge-menu-${pid}-${cid}`);
+  menu.querySelectorAll('.dropdown-item').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent === edge);
+  });
+}
+
+function addReset(pid) {
+  const p = protocols.find(x => x.id === pid);
+  p.resets.push({ id: uid(), name: 'rst_n', activeLevel: '0 (Low)', async: true });
+  renderProtocols();
+}
+
+function removeReset(pid, rid) {
+  const p = protocols.find(x => x.id === pid);
+  p.resets = p.resets.filter(r => r.id !== rid);
+  renderProtocols();
+}
+
+function updateReset(pid, rid, field, val) {
+  const p = protocols.find(x => x.id === pid);
+  const r = p.resets.find(r => r.id === rid);
+  r[field] = val;
+}
+
+function selectLevel(pid, rid, level) {
+  const p = protocols.find(x => x.id === pid);
+  const r = p.resets.find(r => r.id === rid);
+  r.activeLevel = level;
+  closeAllDropdowns();
+  renderProtocols();
+}
+
+function toggleAsync(pid, rid) {
+  const p = protocols.find(x => x.id === pid);
+  const r = p.resets.find(r => r.id === rid);
+  r.async = !r.async;
+  renderProtocols();
+}
+
+function toggleComponent(pid, name) {
+  const p = protocols.find(x => x.id === pid);
+  const c = p.components.find(c => c.name === name);
+  c.checked = !c.checked;
+  renderProtocols();
+}
+
+function addSignal(pid) {
+  const p = protocols.find(x => x.id === pid);
+  p.signals.push({ id: uid(), name: 'signal', direction: 'input', width: 1 });
+  renderProtocols();
+}
+
+function removeSignal(pid, sid) {
+  const p = protocols.find(x => x.id === pid);
+  p.signals = p.signals.filter(s => s.id !== sid);
+  renderProtocols();
+}
+
+function updateSignal(pid, sid, field, val) {
+  const p = protocols.find(x => x.id === pid);
+  const s = p.signals.find(s => s.id === sid);
+  s[field] = val;
+  if (field === 'width') renderProtocols();
+}
+
+function toggleSignalDir(pid, sid) {
+  const p = protocols.find(x => x.id === pid);
+  const s = p.signals.find(s => s.id === sid);
+  s.direction = s.direction === 'input' ? 'output' : 'input';
+  renderProtocols();
+}
+
+const AUTO_SIGNALS = {
+  axi4: [ /* ... giữ nguyên như cũ ... */ ],
+  apb3: [ /* ... giữ nguyên như cũ ... */ ]
+};
+
+function autoSignals(pid) {
+  const p = protocols.find(x => x.id === pid);
+  const template = AUTO_SIGNALS[p.type.toLowerCase()];
+  if (template) {
+    p.signals = template.map(s => ({ ...s, id: uid() }));
+    renderProtocols();
+    showToast('Signals populated from protocol template');
+  } else {
+    showToast('No template available for custom protocol type');
+  }
+}
+
+// ==================== SCENARIOS ====================
+function renderScenarios() {
+  const list = document.getElementById('scenarios-list');
+  const empty = document.getElementById('scenarios-empty');
+
+  if (scenarios.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = scenarios.map((s, i) => `
+    <div class="test-card" id="sc-${s.id}">
+      <div class="test-card-header">
+        <span class="test-num">Test #${i+1}</span>
+        <button class="test-remove-btn" onclick="removeScenario('${s.id}')">Remove</button>
+      </div>
+      <div class="test-card-body">
+        <div class="test-fields-row">
+          <div>
+            <span class="test-field-label">Name</span>
+            <input class="test-field-input" type="text" value="${esc(s.name)}" placeholder="test_name"
+              onchange="updateScenarioField('${s.id}','name',this.value)" />
+          </div>
+          <div>
+            <span class="test-field-label">Description</span>
+            <input class="test-field-input" type="text" value="${esc(s.description||'')}" placeholder="Brief description"
+              onchange="updateScenarioField('${s.id}','description',this.value)" />
+          </div>
+        </div>
+        <div class="test-fields-row-bottom">
+          <div>
+            <span class="test-field-label">Transactions</span>
+            <input class="test-field-input" type="number" min="1" value="${s.transactions||100}"
+              onchange="updateScenarioField('${s.id}','transactions',parseInt(this.value)||1)" />
+          </div>
+          <div>
+            <span class="test-field-label">Timeout (ns)</span>
+            <input class="test-field-input" type="number" min="1" value="${s.timeout||10000}"
+              onchange="updateScenarioField('${s.id}','timeout',parseInt(this.value)||1)" />
+          </div>
+          <div>
+            <label class="test-reset-wrap" onclick="toggleResetSeq('${s.id}')">
+              <div class="checkbox-box ${s.resetSeq?'checked':''}">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <span>Reset seq</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addScenario() {
+  const list = document.getElementById('scenario-suggestion-list');
+  list.innerHTML = SCENARIO_SUGGESTIONS.map(s => `
+    <div class="sc-suggestion-item" id="sc-sug-${s.name}" onclick="selectScenarioSuggestion('${s.name}')">
+      <span class="sc-name">${s.name}</span>
+      <span class="sc-desc">${s.description}</span>
+    </div>
+  `).join('');
+  document.getElementById('modal-scenario-name').value = '';
+  document.getElementById('modal-scenario-desc').value = '';
+  document.getElementById('scenario-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('modal-scenario-name').focus(), 100);
+}
+
+let _selectedScSug = null;
+
+function selectScenarioSuggestion(name) {
+  _selectedScSug = SCENARIO_SUGGESTIONS.find(s => s.name === name);
+  document.querySelectorAll('.sc-suggestion-item').forEach(el => el.classList.remove('selected'));
+  document.getElementById(`sc-sug-${name}`).classList.add('selected');
+  document.getElementById('modal-scenario-name').value = _selectedScSug.name;
+  document.getElementById('modal-scenario-desc').value = _selectedScSug.description;
+}
+
+function closeScenarioModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('scenario-modal').style.display = 'none';
+  _selectedScSug = null;
+}
+
+function confirmAddScenario() {
+  const nameInput = document.getElementById('modal-scenario-name').value.trim();
+  if (!nameInput) { document.getElementById('modal-scenario-name').focus(); showToast('Please enter a test name'); return; }
+  const desc = document.getElementById('modal-scenario-desc').value.trim();
+  scenarios.push({ id: uid(), name: nameInput, description: desc, transactions: 100, timeout: 10000, resetSeq: false });
+  document.getElementById('scenario-modal').style.display = 'none';
+  _selectedScSug = null;
+  renderScenarios();
+  showToast(`✓ Test "${nameInput}" added`);
+}
+
+function removeScenario(id) {
+  scenarios = scenarios.filter(s => s.id !== id);
+  renderScenarios();
+}
+
+function updateScenarioField(id, field, val) {
+  const s = scenarios.find(s => s.id === id);
+  if (s) s[field] = val;
+}
+
+function toggleResetSeq(id) {
+  const s = scenarios.find(s => s.id === id);
+  if (s) { s.resetSeq = !s.resetSeq; renderScenarios(); }
+}
+
+// ==================== GENERATE & DOWNLOAD ====================
+function buildConfig() {
+  return {
+    projectName: document.getElementById('project-name').value || 'my_dut',
+    moduleName: document.getElementById('module-name').value || '',
+    enableSVA: document.getElementById('enable-sva').classList.contains('checked'),
+    enableCoverage: document.getElementById('enable-coverage').classList.contains('checked'),
+    protocols: protocols,
+    testScenarios: scenarios,
+  };
+}
+
+function buildJsonOutput(cfg) {
+  const scoreboard = (p) => p.components.find(c => c.name === 'Scoreboard')?.checked || false;
+
+  const parseActiveLevel = (val) => val.startsWith('0') ? 0 : 1;
+
+  return {
+    project_name: cfg.projectName || 'my_dut',
+    sva_enable: cfg.enableSVA,
+    coverage_enable: cfg.enableCoverage,
+    protocols: cfg.protocols.map(p => ({
+      name: p.name.toLowerCase(),
+      type: p.type,
+      scoreboard_enable: scoreboard(p),
+      clock: p.clocks.map(c => ({
+        name: c.name,
+        edge: c.edge,
+        Frequency: c.frequency
+      })),
+      reset: p.resets.map(r => ({
+        name: r.name,
+        active_level: parseActiveLevel(r.activeLevel),
+        async: r.async
+      })),
+      ports: p.signals.map(s => ({
+        name: s.name,
+        width: s.width,
+        direction: s.direction,
+        flag: 'UVM_ALL_ON'
+      }))
+    }))
+  };
+}
+
+function handleGenerate() {
+  const cfg = buildConfig();
+  const jsonObj = buildJsonOutput(cfg);
+
+  fetch('http://127.0.0.1:8000/generate/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(jsonObj)
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.status === "ok") {
+      window.location.href = "/preview/";
+    } else {
+      showToast("❌ Generate failed");
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    showToast("❌ Connection error");
+  });
+}
+
+function handleDownload() {
+  const cfg = buildConfig();
+  const jsonObj = buildJsonOutput(cfg);
+  const content = JSON.stringify(jsonObj, null, 2);
+  const blob = new Blob([content], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${cfg.projectName || 'my_dut'}_config.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ config.json downloaded!');
+}
+
+// ==================== TOAST ====================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="dot"></div>${msg}`;
+  document.body.appendChild(t);
+
+  setTimeout(() => {
+    t.style.transition = 'opacity 0.3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 2500);
+}
+
+// ==================== INIT ====================
+renderProtocols();
+renderScenarios();
+
+// Keyboard: Enter to confirm modals, Escape to close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeProtocolModal();
+    closeScenarioModal();
+  }
+  if (e.key === 'Enter') {
+    if (document.getElementById('protocol-modal').style.display !== 'none') confirmAddProtocol();
+    if (document.getElementById('scenario-modal').style.display !== 'none') confirmAddScenario();
+  }
+});
+</script>
+</body>
+</html>
